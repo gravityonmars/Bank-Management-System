@@ -54,18 +54,16 @@ class Bank():
             self.accounts[account_number]["balance"] += amount
             self.save_data()
             print(f"New Balance = {self.accounts[account_number]['balance']}")
-            my_bank.save_data()
         else:
             print("Amount must be greater than 0")
     def withdraw(self, account_number):
         amount = int(input("How much do you want to withdraw? "))
     
-        if amount < self.accounts[account_number]['balance']:
+        if amount <= self.accounts[account_number]['balance']:
             print(f"Succesfully withdrawn {amount} from {account_number}")
             self.accounts[account_number]["balance"] -= amount
             self.save_data()
             print(f"New Balance = {self.accounts[account_number]['balance']}")
-            my_bank.save_data()
         else:
             print("Amount must be less than balance")
 
@@ -93,25 +91,28 @@ while True:
         if len(pin) == 4:
             if pin == confirm_pin:
                 if len(number) == 10:
-                    balance = int(input("Enter initial balance: "))
-                    if balance > 1000:
-                        my_bank.create_account(account_holder_name, balance, number, pin)
-                    else:
-                        print("Balance must be greater than 1000")
+                    try:
+                        balance = int(input("Enter initial balance: "))
+                        if balance > 1000:
+                            my_bank.create_account(account_holder_name, balance, number, pin)
+                        else:
+                            print("Balance must be greater than 1000")
+                    except ValueError:
+                        print("Balance must be a digit.")
                 else:
                     print("Number must be 10 digits")
             else:
                 print("Pin and Confirm pin not same")
         else:
-            print("Pin must be 3 digit.")
+            print("Pin must be 4 digit.")
     elif choice == "2":
         account_number = input("Enter account number: ")
         pin = input("Enter pin: ")
         db = my_bank.load_data()
         if account_number in db:
             if db[account_number]["pin"] == pin:
+                print("Login Successful!!")
                 while True:
-                    print("Login Successful!!")
                     print("1. View Account Details")
                     print("2. Deposit")
                     print("3. Withdraw")
@@ -131,7 +132,7 @@ while True:
                         print("Logout")
                         break
                     else:
-                        print("Invalid Input. Choice should be between 1-3.")
+                        print("Invalid Input. Choice should be between 1-4.")
             else:
                 print("Pin wrong")
         else:

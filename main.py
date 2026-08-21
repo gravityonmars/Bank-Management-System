@@ -36,11 +36,15 @@ class Bank:
                     decrypted_accounts = {}
 
                     for acc_num, details in raw_data.items():
+                        raw_txns = self.decrypt_data(details.get("transactions", ""))
+                        transactions = json.loads(raw_txns) if raw_txns else []
+
                         decrypted_accounts[acc_num] = {
                             "name": details["name"],
                             "number": details["number"],
                             "balance": details["balance"],
-                            "pin": self.decrypt_data(details["pin"])
+                            "pin": self.decrypt_data(details["pin"]),
+                            "transactions": transactions,
                         }
                     return decrypted_accounts
                 except (json.JSONDecodeError, Exception):
@@ -48,32 +52,47 @@ class Bank:
         return {}
     
     def save_data(self):
-
         encrypted_accounts = {}
         for acc_num, details in self.accounts.items():
+            str_transaction = json.dumps(details["transactions"])
             encrypted_accounts[acc_num] = {
                 "name": details["name"],
                 "number": details["number"],
                 "balance": details["balance"],
-                "pin": self.encrypt_data(details["pin"])
+                "pin": self.encrypt_data(details["pin"]),
+                "transactions": self.encrypt_data(str_transaction),
             }
 
         with open(DB_FILE, "w") as file:
             json.dump(encrypted_accounts, file, indent=4)
 
-    def amount_transfer(self,account_number):
+    def amount_transfer(self, account_number):
         receiver_account_number = input("Enter receiver account number: ")
+        if receiver_account_number not in self.accounts:
+            print("Receiver account number not found.")
+            return
+
+        if receiver_account_number == account_number:
+            print("Cannot transfer money to yourself.")
+            return
+
         try:
             amount = int(input("Enter amount to transfer: "))
+            if amount <= 0:
+                print("Amount must be greater than 0.")
+                return
+
             if self.accounts[account_number]["balance"] >= amount:
-                choice = input(f"{amount} to transfer to {receiver_account_number} (Y/N)").upper()
+                choice = input(f"{amount} to transfer to {receiver_account_number} (Y/N): ").upper()
                 if choice == "Y":
                     self.accounts[account_number]["balance"] -= amount
                     self.accounts[receiver_account_number]["balance"] += amount
+                    
+                    self._transaction_history(account_number, "TRANSFER_OUT", amount, f"To {receiver_account_number}")
+                    self._transaction_history(receiver_account_number, "TRANSFER_IN", amount, f"From {account_number}")
+
                     self.save_data()
-                    print(f"{amount} transfered from {account_number} to {receiver_account_number}")
-                else:
-                    pass
+                    print(f"{amount} transferred from {account_number} to {receiver_account_number}")
             else:
                 print("Insufficient Balance.")
         except ValueError:
@@ -95,8 +114,10 @@ class Bank:
             "name": account_holder_name,
             "number": number,
             "balance": balance,
-            "pin": pin
+            "pin": pin,
+            "transactions": []
         }
+        self._transaction_history(account_number, "Initial Deposit", balance, "Account Generation")
         self.save_data()
         print("-------------------------------------------------------------------------------------------------------------")
 
@@ -112,6 +133,7 @@ class Bank:
             amount = int(input("How much do you want to deposit? "))
             if amount > 0:
                 self.accounts[account_number]["balance"] += amount
+                self._transaction_history(account_number, "DEPOSIT", amount, "Cash Deposit")
                 self.save_data()
                 print(f"Successfully Deposited {amount} to {account_number}")
                 print(f"New Balance = {self.accounts[account_number]['balance']}")
@@ -127,6 +149,7 @@ class Bank:
                 print("Amount must be greater than 0")
             elif amount <= self.accounts[account_number]['balance']:
                 self.accounts[account_number]["balance"] -= amount
+                self._transaction_history(account_number, "WITHDRAW", amount, "Cash Withdrawn")
                 self.save_data()
                 print(f"Successfully withdrawn {amount} from {account_number}")
                 print(f"New Balance = {self.accounts[account_number]['balance']}")
@@ -135,6 +158,29 @@ class Bank:
         except ValueError:
             print("Invalid input. Amount must be a number.")
 
+    def _transaction_history(self, account_number: str, type: str, amount: int, details: str = ""):
+        record = {
+            "type": type,
+            "amount": amount,
+            "balance_after": self.accounts[account_number]["balance"],
+            "details": details,
+        }        
+        self.accounts[account_number]["transactions"].append(record)
+
+    def view_statement(self, account_number):
+        transactions = self.accounts[account_number]["transactions"]
+
+        if not transactions:
+            print("No Transaction Found")
+            return
+
+        print(f"{'Type':<16} | {'Amount':<10} | {'Balance After':<15} | {'Details':<20}")
+        print("-" * 68)
+        for txn in transactions:
+            print(
+                f"{txn['type']:<16} | {txn['amount']:<10} | "
+                f"{txn['balance_after']:<15} | {txn.get('details', ''):<20}"
+            )
 
 my_bank = Bank()
 
@@ -198,12 +244,12 @@ while True:
                     elif choice == "4":
                         my_bank.amount_transfer(account_number)
                     elif choice == "5":
-                        my_bank.amount_transfer(account_number)
+                        my_bank.view_statement(account_number)
                     elif choice == "6":
                         print("Logging out...")
                         break
                     else:
-                        print("Invalid Input. Choice should be between 1-4.")
+                        print("Invalid Input. Choice should be between 1-6.")
             else:
                 print("Incorrect PIN.")
         else:
@@ -214,4 +260,3 @@ while True:
         break
     else:
         print("Invalid Input. Enter choice 1, 2 or 3!")
-

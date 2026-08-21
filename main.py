@@ -48,6 +48,7 @@ class Bank:
         return {}
     
     def save_data(self):
+
         encrypted_accounts = {}
         for acc_num, details in self.accounts.items():
             encrypted_accounts[acc_num] = {
@@ -59,6 +60,24 @@ class Bank:
 
         with open(DB_FILE, "w") as file:
             json.dump(encrypted_accounts, file, indent=4)
+
+    def amount_transfer(self,account_number):
+        receiver_account_number = input("Enter receiver account number: ")
+        try:
+            amount = int(input("Enter amount to transfer: "))
+            if self.accounts[account_number]["balance"] >= amount:
+                choice = input(f"{amount} to transfer to {receiver_account_number} (Y/N)").upper()
+                if choice == "Y":
+                    self.accounts[account_number]["balance"] -= amount
+                    self.accounts[receiver_account_number]["balance"] += amount
+                    self.save_data()
+                    print(f"{amount} transfered from {account_number} to {receiver_account_number}")
+                else:
+                    pass
+            else:
+                print("Insufficient Balance.")
+        except ValueError:
+            print("Enter a valid number.")
 
     def create_account(self, account_holder_name, balance, number, pin):
         print("-------------------------------------------------------------------------------------------------------------")
@@ -165,9 +184,11 @@ while True:
                     print("\n1. View Account Details")
                     print("2. Deposit")
                     print("3. Withdraw")
-                    print("4. Logout")
+                    print("4. Transfer")
+                    print("5. Transaction History")
+                    print("6. Logout")
 
-                    choice = input("What do you want to do today (1-4)? ")
+                    choice = input("What do you want to do today (1-6)? ")
                     if choice == "1":
                         my_bank.view_details(account_number)
                     elif choice == "2":
@@ -175,6 +196,10 @@ while True:
                     elif choice == "3":
                         my_bank.withdraw(account_number)
                     elif choice == "4":
+                        my_bank.amount_transfer(account_number)
+                    elif choice == "5":
+                        my_bank.amount_transfer(account_number)
+                    elif choice == "6":
                         print("Logging out...")
                         break
                     else:

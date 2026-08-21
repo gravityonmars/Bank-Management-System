@@ -1,0 +1,44 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bank-management-system-cli"
+version = "0.1.0"
+description = "An encrypted command-line banking management system"
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = [
+    "cryptography>=41.0.0",
+]
+keywords = ["banking", "cli", "cryptography"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Intended Audience :: Education",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Topic :: Education",
+]
+
+[project.optional-dependencies]
+dev = [
+    "build>=1.2.2",
+    "pyinstaller>=6.0",
+    "twine>=5.0",
+]
+
+[project.scripts]
+bank-management-system = "bank_management_system.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/gravityonmars/Bank-Management-System"
+Repository = "https://github.com/gravityonmars/Bank-Management-System"
+Issues = "https://github.com/gravityonmars/Bank-Management-System/issues"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
